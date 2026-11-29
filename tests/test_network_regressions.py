@@ -208,6 +208,13 @@ class PublicNetworkBoundaryTest(unittest.TestCase):
                 with self.subTest(host=host), self.assertRaises(HttpError):
                     require_public_address(host)
 
+    def test_deprecated_ipv6_site_local_is_not_public(self):
+        # CPython 3.12 把 fec0::/10 视为 is_global=True、is_private=False；
+        # 必须额外拒绝 is_site_local，否则可经 ssrf 直达 socket.connect。
+        for host in ("fec0::1", "fec0:ffff::1"):
+            with self.subTest(host=host), self.assertRaises(HttpError):
+                require_public_address(host)
+
     def test_dns_answer_is_checked_before_it_can_reach_connector(self):
         resolver = AsyncMock()
         resolver.resolve.return_value = [{"host": "127.0.0.1", "port": 443}]

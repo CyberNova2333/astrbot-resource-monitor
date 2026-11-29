@@ -53,6 +53,7 @@ def require_public_address(host: str) -> None:
             if embedded is not None:
                 require_public_address(str(embedded))
     if (not address.is_global or address.is_multicast or address.is_reserved
+            or address.is_private or getattr(address, "is_site_local", False)
             or getattr(address, "scope_id", None)):
         raise HttpError("拒绝连接非公网地址")
 
