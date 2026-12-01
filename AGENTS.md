@@ -62,3 +62,10 @@ Choose `none`, `answer-only`, `foreground patch`, or `background sync`. Patch th
 - **项目简介**：用于 AstrBot 的资源线路定时检查插件，除了看 HTTP 状态码外，还会按清单抽查 Range 分块、文件 MD5 和证书有效期，发现异常时发送消息提醒。
 - **公开状态**：已公开 (public) · 分类：`cloud-edge` · 主语言：`Python`
 - **元数据说明**：仓库根目录的 [`meta.json`](meta.json) 供个人主页（[`cybernova-homepage`](https://github.com/CyberNova2333/cybernova-homepage)）读取项目简介、功能说明、技术栈和常用命令。修改项目主要功能、技术栈或文档站链接时请同步更新 `meta.json`。
+
+## 文档维护与发布边界 / Documentation publication boundary
+
+- 本仓库文档源码为唯一维护源；统一文档站仅收集经批准的编译产物，不建立第二份 Markdown 源码。
+- 仅对具有明确授权的原创文档内容适用 CC BY-SA 4.0 独立授权；具体范围见 `ASSETS_LICENSES.md` 与 `CONTRIBUTING.md`。不修改现有 AGPLv3 附加条款。
+- 修复文档必须回到本项目；不得手工修改中央生成页面或未经授权跨仓提交。发布与域名切换遵循本项目现有分支和部署门禁。
+- 记录来源提交、构建及许可校验结果；未获公开批准的内容不得进入公开产物。文档构建不能代替业务验收。

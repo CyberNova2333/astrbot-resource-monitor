@@ -91,6 +91,8 @@ Fill in `entry_url` (or `mirrors`) and target `notify.sessions` UMOs inside Astr
 
 ## License & Safety Rules
 
+**Separate documentation licensing:** Original documentation content included in the official documentation site for which CyberNova holds the necessary rights is additionally licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), for publication through the planned [central documentation site](https://docs.cbnv.me/astrbot-resource-monitor/). This non-exclusive grant does not extend to software code, third-party materials, or separately licensed assets and does not revoke or restrict any existing license. See [ASSETS_LICENSES.md](ASSETS_LICENSES.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for scope and contribution requirements.
+
 - **License & Compatibility**: Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`) as a read-only extension plugin for [AstrBot](https://astrbot.app/). Persist `runtime.state_dir` across restarts to retain deduplication windows and mute state.
 - **Endpoint Hygiene**: Zero real endpoints, group IDs, or tokens are distributed; examples exclusively use RFC 6761 `example.test`.
 - **Verification & Disclosure**: All changes must pass `python3 tools/check-no-endpoints.py --verbose` before push; see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
