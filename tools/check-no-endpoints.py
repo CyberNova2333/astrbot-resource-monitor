@@ -59,7 +59,7 @@ ALLOWED_HOSTS = (
     # 文档构建的公开包索引与锁文件中的上游资助元数据，不是探测目标。
     "registry.npmjs.org", "opencollective.com", "tidelift.com",
     # 协议与规范
-    "www.rfc-editor.org", "datatracker.ietf.org", "developer.mozilla.org",
+    "www.rfc-editor.org", "datatracker.ietf.org", "developer.mozilla.org", "www.w3.org",
     # 许可证
     "www.gnu.org", "www.fsf.org", "spdx.org", "opensource.org", "scripts.sil.org",
     "www.apache.org", "openfontlicense.org", "creativecommons.org",
@@ -95,7 +95,7 @@ def is_exempt(path: str) -> bool:
 # 只扫这些后缀（文本且我们真会往里写地址的）。二进制与资源不扫。
 SCAN_SUFFIXES = (".py", ".md", ".json", ".jsonc", ".yaml", ".yml", ".toml",
                  ".sh", ".cmd", ".txt", ".cfg", ".ini", ".html", ".css", ".js",
-                 ".example", ".env")
+                 ".example", ".env", ".svg")
 
 # 绝不入库的**真实**本地配置（样例是 *.example.*，不在此列）。
 # 按**仓库根的完整路径**判，不按文件名：`.codex/config.toml` 是 Codex 的项目级

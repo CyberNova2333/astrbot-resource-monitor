@@ -105,6 +105,22 @@ class EndpointSyntaxTests(unittest.TestCase):
         self.assertIn('users.noreply.github.com', ENDPOINTS.ALLOWED_MAIL_DOMAINS)
         self.assertIn('noreply.' + 'cnb.cool', ENDPOINTS.ALLOWED_MAIL_DOMAINS)
 
+    def test_standard_svg_namespace_keeps_address_checks(self):
+        svg = (ROOT / 'demo/favicon.svg').read_text()
+        stranger = 'download' + '.untrusted' + '.org'
+        spoof = 'www.w3.org' + '.untrusted' + '.org'
+        cases = [
+            ('standard namespace', svg, False),
+            ('unknown href', svg.replace('</svg>', '<image href="https://' + stranger + '/image.svg"/></svg>'), True),
+            ('spoofed suffix', svg.replace('www.w3.org', spoof), True),
+        ]
+        for name, source, rejected in cases:
+            with self.subTest(case=name):
+                problems = []
+                ENDPOINTS.scan_text('demo/favicon.svg', source, problems)
+                self.assertEqual(bool(problems), rejected)
+        self.assertIn('.svg', ENDPOINTS.SCAN_SUFFIXES)
+
     def test_malformed_reserved_urls_remain_safe_parser_fixtures(self):
         for url in ('https://[broken.example.test/', 'https://[broken.invalid/'):
             problems = []
