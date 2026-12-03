@@ -1,3 +1,5 @@
+import type { Router } from 'vitepress';
+
 export const STORAGE_KEY_USER_LANG = 'cbnv_user_lang';
 
 /**
@@ -30,6 +32,24 @@ export function isEnglishPath(path: string): boolean {
   return path === '/en' || path === '/en/' || path.startsWith('/en/');
 }
 
+function stripLeadingSlashes(value: string): string {
+  return value.replace(/^[/\\]+/, '');
+}
+
+function normalizeBase(base: string = '/'): string {
+  const cleanBase = base.replace(/^[/\\]+|[/\\]+$/g, '');
+  return cleanBase ? '/' + cleanBase + '/' : '/';
+}
+
+function toRelativePath(currentPath: string, normalizedBase: string): string | null {
+  if (currentPath.startsWith(normalizedBase)) {
+    return '/' + stripLeadingSlashes(currentPath.slice(normalizedBase.length));
+  }
+  const baseWithoutTrailingSlash = normalizedBase.slice(0, -1);
+  if (baseWithoutTrailingSlash && currentPath === baseWithoutTrailingSlash) return '/';
+  return null;
+}
+
 /**
  * 将相对路径在中文路径与英文路径之间转换。
  */
@@ -38,16 +58,9 @@ export function getTargetRedirectUrl(
   currentPath: string,
   base: string = '/'
 ): string | null {
-  const normalizedBase = base.startsWith('/')
-    ? base.endsWith('/')
-      ? base
-      : base + '/'
-    : '/' + base + '/';
-
-  let relPath = currentPath;
-  if (currentPath.startsWith(normalizedBase)) {
-    relPath = '/' + currentPath.slice(normalizedBase.length);
-  }
+  const normalizedBase = normalizeBase(base);
+  const relPath = toRelativePath(currentPath, normalizedBase);
+  if (relPath === null) return null;
 
   const isEn = isEnglishPath(relPath);
   let targetRelPath = relPath;
@@ -56,8 +69,8 @@ export function getTargetRedirectUrl(
     if (relPath === '/' || relPath === '/index.html' || relPath === '') {
       targetRelPath = '/en/';
     } else {
-      targetRelPath =
-        '/en' + (relPath.startsWith('/') ? relPath : '/' + relPath);
+      const trimmed = stripLeadingSlashes(relPath);
+      targetRelPath = trimmed ? '/en/' + trimmed : '/en/';
     }
   } else if (targetLang === 'zh' && isEn) {
     if (
@@ -67,12 +80,16 @@ export function getTargetRedirectUrl(
     ) {
       targetRelPath = '/';
     } else {
-      targetRelPath = relPath.replace(/^\/en(\/|$)/, '/');
-      if (!targetRelPath) targetRelPath = '/';
+      const stripped = stripLeadingSlashes(
+        relPath.replace(/^\/en(\/|$)/, '/')
+      );
+      targetRelPath = stripped ? '/' + stripped : '/';
     }
   } else {
     return null; // 无需重定向
   }
+
+  targetRelPath = '/' + stripLeadingSlashes(targetRelPath);
 
   const basePrefix = normalizedBase.slice(0, -1);
   const search = typeof window !== 'undefined' ? window.location.search : '';
@@ -81,11 +98,18 @@ export function getTargetRedirectUrl(
 }
 
 /**
- * 执行初次进入或带存储偏好的语言自动路由导流。
+ * 仅项目中立根首页按偏好选择语言；明确语言与文档深链尊重 URL。
  */
 export function checkAndApplyLanguageRedirect(base: string = '/'): boolean {
   if (typeof window === 'undefined') return false;
   try {
+    const currentPath = window.location.pathname;
+    const relPath = toRelativePath(currentPath, normalizeBase(base));
+    if (relPath === null) return false;
+    if (relPath !== '/') {
+      syncLanguageOnRoute(currentPath, base);
+      return false;
+    }
     const saved = localStorage.getItem(STORAGE_KEY_USER_LANG);
     let targetLang: 'en' | 'zh';
     if (saved === 'en' || saved === 'zh') {
@@ -96,10 +120,13 @@ export function checkAndApplyLanguageRedirect(base: string = '/'): boolean {
       localStorage.setItem(STORAGE_KEY_USER_LANG, targetLang);
     }
 
-    const currentPath = window.location.pathname;
     const redirectUrl = getTargetRedirectUrl(targetLang, currentPath, base);
     if (redirectUrl && redirectUrl !== currentPath) {
-      window.location.replace(redirectUrl);
+      const resolved = new URL(redirectUrl, window.location.origin);
+      if (resolved.origin !== window.location.origin) {
+        return false;
+      }
+      window.location.replace(resolved.href);
       return true;
     }
   } catch {
@@ -108,12 +135,49 @@ export function checkAndApplyLanguageRedirect(base: string = '/'): boolean {
   return false;
 }
 
+/**
+ * 默认语言菜单保留锚点但不带查询参数；只补同项目对等语言页面遗漏的查询。
+ * 仍由原路由器导航并调用既有钩子，普通导航和目标显式查询保持原样。
+ */
+export function setupLanguageRouteQuery(router: Router, base: string = '/'): void {
+  if (typeof window === 'undefined') return;
+  const previous = router.onBeforeRouteChange;
+  router.onBeforeRouteChange = (to) => {
+    let corrected: string | null = null;
+    try {
+      const current = new URL(window.location.href);
+      const target = new URL(to, current);
+      const prefix = normalizeBase(base);
+      if (
+        current.origin === target.origin &&
+        current.pathname.startsWith(prefix) && target.pathname.startsWith(prefix) &&
+        current.search && !target.search
+      ) {
+        const relative = '/' + current.pathname.slice(prefix.length);
+        const counterpart = getTargetRedirectUrl(
+          isEnglishPath(relative) ? 'zh' : 'en', current.pathname, base
+        );
+        if (counterpart && target.pathname === new URL(counterpart, current).pathname) {
+          target.search = current.search;
+          corrected = target.href;
+        }
+      }
+    } catch {
+      // 无法解析的目标仍交给原路由钩子处理。
+    }
+    if (corrected) return router.go(corrected).then(() => false);
+    return previous?.call(router, to);
+  };
+}
+
 let isListenerAttached = false;
+let listenerBase = '/';
 
 /**
  * 监听 VitePress 顶栏与移动端下拉菜单中的语言切换点击，持久化用户偏好。
  */
-export function setupLanguageSwitcherListener(): void {
+export function setupLanguageSwitcherListener(base: string = '/'): void {
+  listenerBase = base;
   if (typeof document === 'undefined' || isListenerAttached) return;
   isListenerAttached = true;
 
@@ -126,14 +190,15 @@ export function setupLanguageSwitcherListener(): void {
       if (!link) return;
 
       const inTranslationMenu = !!link.closest(
-        '.VPNavBarTranslations, .VPNavScreenTranslations, .VPNavBarMenuLink, .VPNavScreenMenuLink'
+        '.VPNavBarTranslations, .VPNavScreenTranslations'
       );
       const hreflang = (
         link.getAttribute('hreflang') ||
         link.getAttribute('lang') ||
         ''
       ).toLowerCase();
-      const href = link.getAttribute('href') || '';
+      const href = (link.getAttribute('href') || '').trim();
+      if (!href || href.startsWith('#')) return;
 
       if (
         inTranslationMenu ||
@@ -141,18 +206,10 @@ export function setupLanguageSwitcherListener(): void {
         hreflang.startsWith('zh')
       ) {
         try {
-          if (
-            hreflang.startsWith('en') ||
-            href.includes('/en/') ||
-            href.endsWith('/en')
-          ) {
-            localStorage.setItem(STORAGE_KEY_USER_LANG, 'en');
-          } else if (
-            hreflang.startsWith('zh') ||
-            (!href.includes('/en/') && !href.endsWith('/en'))
-          ) {
-            localStorage.setItem(STORAGE_KEY_USER_LANG, 'zh');
-          }
+          const url = new URL(href, window.location.href);
+          if (url.origin !== window.location.origin || toRelativePath(url.pathname, normalizeBase(listenerBase)) === null) return;
+          const relPath = toRelativePath(url.pathname, normalizeBase(listenerBase))!;
+          localStorage.setItem(STORAGE_KEY_USER_LANG, isEnglishPath(relPath) ? 'en' : 'zh');
         } catch {}
       }
     },
@@ -163,14 +220,22 @@ export function setupLanguageSwitcherListener(): void {
 /**
  * 路由变化时，若用户发生了跨语言分区跳转，同步更新本地偏好。
  */
-export function syncLanguageOnRoute(currentPath: string): void {
-  if (typeof window === 'undefined') return;
+export function syncLanguageOnRoute(
+  currentPath: string,
+  base: string = '/'
+): 'en' | 'zh' | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const isEn = isEnglishPath(currentPath);
-    const expectedLang = isEn ? 'en' : 'zh';
+    const relPath = toRelativePath(currentPath, normalizeBase(base));
+    // 中立根由首次选择或菜单记录偏好，路由监听不能先覆写。
+    if (relPath === null || relPath === '/') return null;
+    const isEn = isEnglishPath(relPath);
+    const expectedLang: 'en' | 'zh' = isEn ? 'en' : 'zh';
     const saved = localStorage.getItem(STORAGE_KEY_USER_LANG);
     if (saved !== expectedLang) {
       localStorage.setItem(STORAGE_KEY_USER_LANG, expectedLang);
     }
+    return expectedLang;
   } catch {}
+  return null;
 }

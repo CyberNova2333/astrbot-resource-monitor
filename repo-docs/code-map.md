@@ -9,6 +9,10 @@
 | `tests/` | 离线单元测试与框架/网络假实现 | [fakes.py](../tests/fakes.py)、[astrbot_stub.py](../tests/astrbot_stub.py)、[test_runner.py](../tests/test_runner.py) | 脱离真实机器人宿主和公网镜像验证配置、探针、状态机、投递与守卫边界 |
 | `tools/` | 地址与凭证防泄漏扫描、提交与分支钩子 | [check-no-endpoints.py](../tools/check-no-endpoints.py)、[commit_msg.py](../tools/githooks/commit_msg.py) | 在本地钩子和 CI 阶段阻断真实域名、令牌及敏感历史意外提交 |
 
+## 公开离线回放
+
+`demo/generate.py` 在构建时调用真实探针、告警状态机与渲染器生成固定数据；`demo/app.js` / `style.css` 只呈现与播放。可重复的完整导出和校验由 `tools/build_public_demo.py` 负责，`tests/test_public_demo.py` 覆盖状态语义与产物负向边界，`tools/test_public_demo_browser.mjs` 覆盖真实浏览器。原业务模块没有引入回放依赖。详见[公开回放的输入、输出与部署边界](modules/public-replay.md)。
+
 ## `watch/`
 
 | 重要代码 | 功能 | 关键符号 | 调用方 / 使用方 |

@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "docs:dev": "vitepress dev",
-    "docs:build": "vitepress build",
-    "docs:preview": "vitepress preview"
+    "docs:build": "node --test tests/*.test.mjs && vitepress build",
+    "docs:preview": "vitepress preview",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "vitepress": "1.6.4",

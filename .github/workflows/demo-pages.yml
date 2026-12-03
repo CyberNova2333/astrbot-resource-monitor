@@ -1,0 +1,92 @@
+name: 发布离线线路回放 Demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_deploy:
+        description: 仅完整构建和验收，不更新公开站点
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astrbot-offline-replay-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Require the exact current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Original guards and complete offline core tests
+        run: |
+          python3 -B tools/check-no-endpoints.py --verbose
+          python3 -B tools/check-branch-hygiene.py
+          python3 -B -m unittest discover -s tests -t . -v
+          python3 -B -m compileall -q tools demo watch main.py
+          node --check demo/app.js
+          node --check demo/redirect.js
+      - name: Original HTTP transport checks with their runtime dependency
+        run: |
+          python3 -m pip install -r requirements.txt
+          python3 -B -m unittest tests.test_network_regressions -v
+      - name: Build and verify the entire site from the clean source
+        run: |
+          python3 -B tools/build_public_demo.py build --output "$RUNNER_TEMP/astrbot-demo" --source-commit "$GITHUB_SHA"
+          python3 -B tools/build_public_demo.py verify --output "$RUNNER_TEMP/astrbot-demo" --source-commit "$GITHUB_SHA"
+      - name: Install the pinned browser tool outside the source tree
+        run: |
+          npm install --prefix "$RUNNER_TEMP/demo-browser" --ignore-scripts --no-audit --no-fund playwright@1.66.0-alpha-2026-11-18
+          node "$RUNNER_TEMP/demo-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Check real desktop, phone, landscape, dark and no-JavaScript playback
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/demo-browser/node_modules/playwright/index.mjs
+        run: node tools/test_public_demo_browser.mjs --site "$RUNNER_TEMP/astrbot-demo" --source "$GITHUB_SHA" --evidence "$RUNNER_TEMP/demo-browser-evidence"
+      - name: Keep complete browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: astrbot-demo-browser
+          path: ${{ runner.temp }}/demo-browser-evidence
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: ${{ runner.temp }}/astrbot-demo
+  deploy:
+    if: github.ref == 'refs/heads/main' && !inputs.skip_deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Refuse a stale source after the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

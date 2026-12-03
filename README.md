@@ -9,10 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://astrbot-resource-monitor.cbnv.me/">在线文档站</a> · <a href="repo-docs/README.md">源码与架构指南</a>
+  <a href="https://astrbot-resource-monitor.cbnv.me/">离线回放 Demo</a> · <a href="https://docs.cbnv.me/astrbot-resource-monitor/">在线文档站</a> · <a href="repo-docs/README.md">源码与架构指南</a>
 </p>
 
 **面向 AstrBot 的定时资源分发线路探测插件**：按目标客户端一致的内容与协议口径巡检外部配置入口、资源清单、HTTP `Range` 分片、MD5 校验和、热更版本包与 HTTPS 证书到期天数，经由多轮防抖抑制与持久化队列向聊天会话推送告警；插件严格只读、仅连接已校验公网地址，不自动修改配置也不采集宿主机 CPU/内存指标。
+
+## 先体验固定样例
+
+[打开离线回放](https://astrbot-resource-monitor.cbnv.me/)：选择分块错误、Range、上游抑制或维护静音，逐步查看真实 Python 核心在构建时生成的输入、窗口和消息。页面支持单步、播放/暂停、重置、中英文说明与无 JavaScript 阅读。所有数据是原创固定样例；不访问真实线路、不运行 AstrBot、不发送通知。详见[回放构建与公开边界](repo-docs/modules/public-replay.md)。
 
 ## 核心能力与流转机制
 

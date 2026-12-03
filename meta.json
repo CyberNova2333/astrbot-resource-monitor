@@ -14,7 +14,7 @@
   "order": 10,
   "repository": "https://github.com/CyberNova2333/astrbot-resource-monitor",
   "homepage": "https://astrbot-resource-monitor.cbnv.me",
-  "docsUrl": "https://astrbot-resource-monitor.cbnv.me/docs/",
+  "docsUrl": "https://docs.cbnv.me/astrbot-resource-monitor/docs/",
   "license": "AGPL-3.0-only",
   "primaryLanguage": "Python",
   "techStack": [
@@ -61,5 +61,11 @@
   "additionalTermsConsent": {
     "CyberNova": true
   },
-  "updatedAt": "2026-11-17"
+  "updatedAt": "2026-12-04",
+  "demoUrl": "https://astrbot-resource-monitor.cbnv.me/",
+  "demoMode": "playground",
+  "demoLabel": {
+    "zh": "离线回放：线路检查与告警",
+    "en": "Offline replay: checks and alerts"
+  }
 }

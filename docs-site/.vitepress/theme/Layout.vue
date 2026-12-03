@@ -119,7 +119,7 @@ function toggleManual() {
 onMounted(() => {
   previousPathWasHome = isHome.value;
   evaluateRouteMode(false);
-  setupLanguageSwitcherListener();
+  setupLanguageSwitcherListener(site.value?.base || '/');
   checkAndApplyLanguageRedirect(site.value?.base || '/');
 });
 
@@ -127,7 +127,7 @@ watch(
   () => route.path,
   (newPath) => {
     evaluateRouteMode(true);
-    syncLanguageOnRoute(newPath);
+    syncLanguageOnRoute(newPath, site.value?.base || '/');
   }
 );
 </script>

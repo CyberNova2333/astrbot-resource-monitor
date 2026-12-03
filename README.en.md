@@ -9,10 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://astrbot-resource-monitor.cbnv.me/en/">Online Docs</a> · <a href="repo-docs/README.md">Engineering Guide (zh)</a>
+  <a href="https://astrbot-resource-monitor.cbnv.me/replay/en/">Offline Replay Demo</a> · <a href="https://docs.cbnv.me/astrbot-resource-monitor/en/">Online Docs</a> · <a href="repo-docs/README.md">Engineering Guide (zh)</a>
 </p>
 
 **A scheduled resource-distribution route probe plugin for AstrBot**: it verifies remote config entrypoints, asset manifests, HTTP `Range` slices, MD5 checksums, hot-update archives, and TLS certificate expiration using the same rules as distribution clients, then delivers debounced alerts through a persistent outbox. The plugin is strictly read-only, pins connections to public IPs only, never alters upstream configs, and does not collect host CPU or memory telemetry.
+
+## Try the fixed samples
+
+[Open the offline replay](https://astrbot-resource-monitor.cbnv.me/replay/en/) to inspect chunk corruption, Range handling, upstream suppression and maintenance mute. The real Python core generates every input/result/state/message trace at build time. The browser provides step, play/pause, reset and bilingual explanations; every step remains readable without JavaScript. These are original fixed samples: no live endpoint requests, AstrBot host or notification delivery. See the [build and publication boundaries (zh)](repo-docs/modules/public-replay.md).
 
 ## Core Capabilities & Data Flow
 
